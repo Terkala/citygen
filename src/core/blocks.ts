@@ -38,6 +38,8 @@ export type BlockGround = (typeof BLOCK_GROUNDS)[number];
 
 /** What the user chose for a block. */
 export interface TerrainBlock {
+  /** Reserved alley rectangle, clipped to the block when drawn. */
+  alley?: [number, number][];
   key: string;
   district: District;
   seed: number;
@@ -407,6 +409,7 @@ export interface FrontageOptions {
 
 /** What filling a block makes. */
 export interface BlockFill {
+  alley?: [number, number][];
   stamps: TerrainStamp[];
   trees: TerrainScatter[];
 }
@@ -430,6 +433,7 @@ export function fillBlock(
   // Ground already spoken for (a site's lot): nothing is built on it.
   const placed: { quad: [number, number][]; gapped: [number, number][] }[] = (options.reserved ?? []).map((quad) => ({ quad: [...quad], gapped: grow([...quad], 1.5) }));
   const stamps: TerrainStamp[] = [];
+  let alley: BlockFill["alley"];
   const outline = block.outline;
   const range = ([a, b]: [number, number]): number => a + (b - a) * rng();
   // A street into the block (a spur, a cul-de-sac) is not part of its outline: kept off too.
@@ -482,47 +486,57 @@ export function fillBlock(
         const fz = -dx / length;
         const depth = Math.max(...outline.map(([px, pz]) => (x - px) * fx + (z - pz) * fz));
         const quad = footprint(x + dx / 2 - fx * depth / 2, z + dz / 2 - fz * depth / 2, fx, fz, 3, depth);
+        alley = quad;
         placed.push({ quad, gapped: quad });
       }
     }
-    for (const { x, z, dx, dz, length } of edges) {
-      if (length < 5) continue;
+    // Give both ends of every street a chance before any row fills its middle.
+    // A continuation uses the remaining interval from the corner pass.
+    const rows = edges.filter((edge) => edge.length >= 5).map((edge) => {
+      const { x, z, dx, dz, length } = edge;
       const tx = dx / length;
       const tz = dz / length;
       // Counter-clockwise outline: inside is to the left, the street to the right.
       const fx = tz;
       const fz = -tx;
-      let lo = mode?.attachedRows ? 0.45 : range(layout.gap) * 0.5;
-      let hi = length;
-      for (let tries = 0; hi - lo > 4 && tries < 60; tries++) {
-        const remaining = hi - lo;
-        const building = pick(mode?.fitWidths ? Infinity : remaining);
-        if (!building || (mode?.fitWidths && remaining < 6)) break;
-        const [w, d] = building.size;
-        const setback = mode?.alignFronts ? 0.45 : range(layout.setback);
-        const gap = mode?.attachedRows ? 0 : range(layout.gap);
-        const reverse = mode?.cornerFirst && tries % 2 === 1;
-        // Absorb short remainders, then retry narrower parcels beside obstructions.
-        const width = mode?.fitWidths && remaining < w + 6 ? remaining : w;
-        const widths = mode?.fitWidths ? [width, 6] : [w];
-        const depths = mode?.fitDepths && d > 9 ? [d, 9] : [d];
-        let advance = 2;
-        parcel: for (const pw of widths) {
-          const along = reverse ? hi - pw / 2 : lo + pw / 2;
-          for (const pd of depths) {
-            const cx = x + tx * along - fx * (setback + pd / 2);
-            const cz = z + tz * along - fz * (setback + pd / 2);
-            if (!fits(footprint(cx, cz, fx, fz, pw, pd), gap)) continue;
-            put(pw === w && pd === d ? building : { ...building, size: [pw, pd] }, cx, cz, fx, fz, gap);
-            // A millimetre prevents roundoff at shared edges on rotated streets.
-            advance = pw + (mode?.attachedRows ? 0.001 : gap);
-            break parcel;
+      const inset = mode?.cornerFirst ? 0.45 : mode?.fitWidths ? 0.001 : 0;
+      let lo: number | undefined;
+      let hi = length - inset;
+      return (start: number, end: number) => {
+        // Defer random draws until this street is visited to preserve seeded layouts.
+        lo ??= mode?.attachedRows ? 0.45 : Math.max(inset, range(layout.gap) * 0.5);
+        for (let tries = start; hi - lo > 4 && tries < end; tries++) {
+          const remaining = hi - lo;
+          const building = pick(mode?.fitWidths ? Infinity : remaining);
+          if (!building || (mode?.fitWidths && remaining < 6)) break;
+          const [w, d] = building.size;
+          const setback = mode?.alignFronts ? 0.45 : range(layout.setback);
+          const gap = mode?.attachedRows ? 0 : range(layout.gap);
+          const reverse = mode?.cornerFirst && tries % 2 === 1;
+          // Absorb short remainders, then retry narrower parcels beside obstructions.
+          const width = mode?.fitWidths && remaining < w + 6 ? remaining : w;
+          const widths = mode?.fitWidths ? [width, 6] : [w];
+          const depths = mode?.fitDepths && d > 9 ? [d, 9] : [d];
+          let advance = 2;
+          parcel: for (const pw of widths) {
+            const along = reverse ? hi - pw / 2 : lo + pw / 2;
+            for (const pd of depths) {
+              const cx = x + tx * along - fx * (setback + pd / 2);
+              const cz = z + tz * along - fz * (setback + pd / 2);
+              if (!fits(footprint(cx, cz, fx, fz, pw, pd), gap)) continue;
+              put(pw === w && pd === d ? building : { ...building, size: [pw, pd] }, cx, cz, fx, fz, gap);
+              // A millimetre prevents roundoff at shared edges on rotated streets.
+              advance = pw + (mode?.attachedRows ? 0.001 : gap);
+              break parcel;
+            }
           }
+          if (reverse) hi -= advance;
+          else lo += advance;
         }
-        if (reverse) hi -= advance;
-        else lo += advance;
-      }
-    }
+      };
+    });
+    if (mode?.cornerFirst) for (const row of rows) row(0, 2);
+    for (const row of rows) row(mode?.cornerFirst ? 2 : 0, 60);
     if (layout.interior) {
       // The middle: a grid of tries, each facing the nearest side.
       const xs = outline.map((p) => p[0]);
@@ -564,7 +578,7 @@ export function fillBlock(
       });
     }
   }
-  return { stamps, trees };
+  return { stamps, trees, ...(alley ? { alley } : {}) };
 }
 
 /** A closed outline with its nearly straight runs merged (Douglas-Peucker, `tolerance` metres). */

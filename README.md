@@ -133,7 +133,7 @@ Each option defaults to `false` and works independently on enclosed downtown and
 |---|---|
 | `fitWidths` | Fit the remaining frontage or retry with a 6 m parcel. |
 | `fitDepths` | Try a 9 m depth where a deeper building is obstructed. |
-| `cornerFirst` | Visit long edges first and alternate between their two ends. |
+| `cornerFirst` | Try both ends of every eligible edge before filling the middle. Longer streets have priority when corner lots compete. |
 | `attachedRows` | Leave just 1 mm between neighbours along a row to avoid floating-point overlaps. |
 | `alignFronts` | Set façades 0.45 m behind each straightened block edge. |
 | `pedestrianAlleys` | Keep a 3 m strip clear of buildings and trees from the midpoint of the longest edge when it spans at least 40 m. |
@@ -142,7 +142,7 @@ Each option defaults to `false` and works independently on enclosed downtown and
 const city = generateCity({ seed: 5, attachedRows: true, fitWidths: true });
 ```
 
-The two fitting options apply only to the built-in boxes. Use each placement's `width` and `depth` when rendering them. Supplying a custom `kit` preserves its dimensions. An alley reserves space without generating a path mesh or guaranteeing connectivity through irregular blocks. With any applicable option enabled, the generator also runs the original fill for affected blocks to preserve the seed sequence for other districts.
+The two fitting options apply only to the built-in boxes. Use each placement's `width` and `depth` when rendering them. Supplying a custom `kit` preserves its dimensions. The demo shows reserved alleys as contrasting paving. Disable **Show alley paving** or call `buildCityMeshes(city, { alleyPaving: false })` to hide the surface while keeping the passage clear. The reserved rectangle on each eligible `city.terrain.blocks` entry is clipped to the block for rendering. Irregular blocks may interrupt the passage. With any applicable option enabled, the generator also runs the original fill for affected blocks to preserve the seed sequence for other districts.
 
 ## How it works
 

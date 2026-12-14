@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { buildCityMeshes } from "../src/index";
 import { boxKit, generateCity } from "../src/core";
 import { fillBlock, footprint, overlaps, type BlockShape } from "../src/core/blocks";
 import { flatTerrain } from "../src/core/data";
@@ -16,7 +17,8 @@ test("each frontage control works alone and preserves zoning and other districts
     expect(changed.plan).toEqual(base.plan);
     expect(changed.blocks).toEqual(base.blocks);
     expect(outside(changed)).toEqual(outside(base));
-    expect(changed.buildings).not.toEqual(base.buildings);
+    const footprints = (c: typeof base) => c.buildings.map(({ x, z, width, depth, yaw }) => [x, z, width, depth, yaw]);
+    expect(footprints(changed)).not.toEqual(footprints(base));
   }
 });
 
@@ -54,4 +56,44 @@ test("all 64 combinations respect parcels, reservations and the optional passage
       occupied.push(quad);
     }
   }
+});
+
+test("width fitting reaches the far end of an axis-aligned street", () => {
+  const terrain = flatTerrain({ width: 30, depth: 20, spacing: 1, layers: [] });
+  const block: BlockShape = {
+    key: "test", nodes: [], sides: [], area: 300, centre: [10, 7.5], height: 0,
+    outline: [[0, 0], [20, 0], [20, 15], [0, 15]],
+  };
+  const { stamps } = fillBlock(terrain, boxKit(), block, "shops", 2, {
+    frontage: { fitWidths: true, attachedRows: true, alignFronts: true },
+  });
+  expect(stamps.some((s) => s.at[0] + s.size![0] / 2 > 19.99)).toBe(true);
+});
+
+test("priority visits all four corners before infill", () => {
+  const terrain = flatTerrain({ width: 100, depth: 80, spacing: 1, layers: [] });
+  const block: BlockShape = {
+    key: "test", nodes: [], sides: [], area: 4800, centre: [40, 30], height: 0,
+    outline: [[0, 0], [80, 0], [80, 60], [0, 60]],
+  };
+  const { stamps } = fillBlock(terrain, boxKit(), block, "shops", 2, {
+    frontage: { cornerFirst: true, attachedRows: true, alignFronts: true },
+  });
+  for (const [x, z] of block.outline)
+    expect(stamps.slice(0, 4).some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 16)).toBe(true);
+});
+
+test("ineligible blocks keep their heights when alleys are enabled", () => {
+  const small = (pedestrianAlleys: boolean) => generateCity({ seed: 6, block: 55, pedestrianAlleys })
+    .buildings.filter((b) => b.block === "3-4-5-6");
+  expect(small(false).length).toBeGreaterThan(0);
+  expect(small(true)).toEqual(small(false));
+});
+
+test("alley paving can be hidden independently of reservations", () => {
+  const generated = generateCity({ ...city, pedestrianAlleys: true });
+  const shown = buildCityMeshes(generated);
+  expect(shown.getObjectByName("alley-paving")).toBeDefined();
+  expect(buildCityMeshes(generated, { alleyPaving: false }).getObjectByName("alley-paving")).toBeUndefined();
+  expect(buildCityMeshes(generateCity(city)).getObjectByName("alley-paving")).toBeUndefined();
 });

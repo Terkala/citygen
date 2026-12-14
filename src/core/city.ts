@@ -227,10 +227,13 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
     let roll = rng;
     if (customize && (district === "shops" || district === "downtown")) {
       // The original height draws also determine subsequent districts and parking.
-      // Keep their sequence intact and draw the replacement heights locally.
-      for (const _ of fill.stamps) rng();
-      roll = mulberry32(blockSeed);
+      // Replay them for unchanged placements, drawing only extra heights locally.
+      const heights = fill.stamps.map(() => rng());
+      const extra = mulberry32(blockSeed);
+      let index = 0;
+      roll = () => heights[index++] ?? extra();
       fill = fillBlock(terrain, kit, shape, district, blockSeed, { ...options, frontage: frontageOptions });
+      if (fill.alley) terrain.blocks[terrain.blocks.length - 1]!.alley = fill.alley;
     }
     add(fill.stamps, () => district, shape.key, roll);
     plant(fill.trees);
