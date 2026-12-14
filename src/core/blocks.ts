@@ -397,6 +397,10 @@ export interface FrontageOptions {
   fitWidths?: boolean;
   /** Try shallower boxes where the original depth is blocked. */
   fitDepths?: boolean;
+  fillInteriors?: boolean;
+  fillUnusedLots?: boolean;
+  reduceSetbacks?: boolean;
+  expandFootprints?: boolean;
   /** Start at both ends of the longest streets first. */
   cornerFirst?: boolean;
   /** Allow neighbouring buildings to touch. */
@@ -438,16 +442,18 @@ export function fillBlock(
   const range = ([a, b]: [number, number]): number => a + (b - a) * rng();
   // A street into the block (a spur, a cul-de-sac) is not part of its outline: kept off too.
   const roads = new RoadClearance(options.layout ?? layoutNetwork(terrain));
-  const fits = (quad: [number, number][], gap: number): boolean => {
+  const fits = (quad: [number, number][], gap: number, ignore = -1): boolean => {
     for (const [x, z] of quad) if (!insidePolygon(outline, x, z)) return false;
     if (!roads.clearOfRoads(quad, 0.4)) return false;
     // And the outline's corners not inside it (a building across a sharp corner).
     for (const [x, z] of outline) if (insidePolygon(quad, x, z)) return false;
     const gapped = grow(quad, gap);
-    return !placed.some((p) => overlaps(p.gapped, quad) || overlaps(gapped, p.quad));
+    return !placed.some((p, i) => i !== ignore && (overlaps(p.gapped, quad) || overlaps(gapped, p.quad)));
   };
+  const gaps: number[] = [];
   const put = (building: KitBuilding, x: number, z: number, fx: number, fz: number, gap: number, streetFacing = false): void => {
     const quad = footprint(x, z, fx, fz, building.size[0], building.size[1]);
+    gaps.push(gap);
     placed.push({ quad, gapped: grow(quad, gap) });
     // Its origin is its footprint's centre; +Z faces the street.
     const yaw = Math.atan2(fx, fz);
@@ -455,7 +461,7 @@ export function fillBlock(
     stamps.push({
       block: building.id,
       ...(streetFacing ? { streetFacing } : {}),
-      ...(options.frontage?.fitWidths || options.frontage?.fitDepths ? { size: building.size } : {}),
+      ...(options.frontage?.fitWidths || options.frontage?.fitDepths || options.frontage?.fillUnusedLots || options.frontage?.fillInteriors || options.frontage?.expandFootprints ? { size: building.size } : {}),
       lot: block.key,
       at: [x, ground, z],
       turn: 0,
@@ -511,7 +517,8 @@ export function fillBlock(
           const building = pick(mode?.fitWidths ? Infinity : remaining);
           if (!building || (mode?.fitWidths && remaining < 6)) break;
           const [w, d] = building.size;
-          const setback = mode?.alignFronts ? 0.45 : range(layout.setback);
+          const normal = mode?.alignFronts ? 0.45 : range(layout.setback);
+          const setbacks = mode?.reduceSetbacks && normal > 0.401 ? [0.401, normal] : [normal];
           const gap = mode?.attachedRows ? 0 : range(layout.gap);
           const reverse = mode?.cornerFirst && tries % 2 === 1;
           // Absorb short remainders, then retry narrower parcels beside obstructions.
@@ -521,7 +528,7 @@ export function fillBlock(
           let advance = 2;
           parcel: for (const pw of widths) {
             const along = reverse ? hi - pw / 2 : lo + pw / 2;
-            for (const pd of depths) {
+            for (const pd of depths) for (const setback of setbacks) {
               const cx = x + tx * along - fx * (setback + pd / 2);
               const cz = z + tz * along - fz * (setback + pd / 2);
               if (!fits(footprint(cx, cz, fx, fz, pw, pd), gap)) continue;
@@ -552,6 +559,60 @@ export function fillBlock(
           const quad = footprint(x, z, fx, fz, building.size[0], building.size[1]);
           if (fits(quad, gap)) put(building, x, z, fx, fz, gap);
         }
+    }
+
+    // Backfill after normal placement, without consuming any of the row RNG.
+    const compact = pool.reduce((a, b) => a.size[0] * a.size[1] <= b.size[0] * b.size[1] ? a : b);
+    if (mode?.fillUnusedLots) {
+      const setback = mode.reduceSetbacks ? 0.401 : 0.45;
+      const gap = mode.attachedRows ? 0 : layout.gap[0];
+      for (const { x, z, dx, dz, length } of edges) {
+        if (length < 6) continue;
+        const fx = dz / length, fz = -dx / length;
+        for (let s = 3.01; s <= length - 3; s += 1) {
+          const cx = x - fz * s - fx * (setback + 4);
+          const cz = z + fx * s - fz * (setback + 4);
+          if (!fits(footprint(cx, cz, fx, fz, 6, 8), gap)) continue;
+          put({ ...compact, size: [6, 8] }, cx, cz, fx, fz, gap, true);
+          s += 5 + gap + 0.001;
+        }
+      }
+    }
+    if (mode?.fillInteriors) {
+      const xs = outline.map(([x]) => x), zs = outline.map(([, z]) => z);
+      const xmax = Math.max(...xs) - 9, zmax = Math.max(...zs) - 9;
+      for (let x = Math.min(...xs) + 9; x <= xmax; x += 3)
+        for (let z = Math.min(...zs) + 9; z <= zmax; z += 3) {
+          if (!insidePolygon(outline, x, z) || distanceToOutline(outline, x, z) < 9) continue;
+          const [fx, fz] = facingNearest(outline, x, z);
+          for (const side of [12, 8]) {
+            if (!fits(footprint(x, z, fx, fz, side, side), 1.5)) continue;
+            put({ ...compact, size: [side, side] }, x, z, fx, fz, 1.5);
+            break;
+          }
+        }
+    }
+    if (mode?.expandFootprints) {
+      // Reservations precede the stamps. Replace only the current stamp's envelope.
+      const offset = placed.length - stamps.length;
+      stamps.forEach((stamp, i) => {
+        const fx = Math.sin(stamp.yaw!), fz = Math.cos(stamp.yaw!);
+        const gap = gaps[i]!;
+        // Grow rear first, then left and right, keeping the street faÃ§ade fixed.
+        for (const dir of [0, -1, 1]) {
+          for (let step = 0; step < (dir ? 3 : 6); step++) {
+            const [w, d] = stamp.size!;
+            const x = stamp.at[0] + (dir ? dir * fz : -fx) / 2;
+            const z = stamp.at[2] + (dir ? -dir * fx : -fz) / 2;
+            const size: [number, number] = dir ? [w + 1, d] : [w, d + 1];
+            const quad = footprint(x, z, fx, fz, ...size);
+            if (!fits(quad, gap, offset + i)) break;
+            placed[offset + i] = { quad, gapped: grow(quad, gap) };
+            stamp.size = size;
+            stamp.at = [x, Math.min(...quad.map(([qx, qz]) => heightAt(terrain, qx, qz)), heightAt(terrain, x, z)), z];
+          }
+        }
+      });
     }
   }
 
