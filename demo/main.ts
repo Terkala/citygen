@@ -103,7 +103,7 @@ function regenerate(): void {
   cam.far = 1400;
   cam.updateProjectionMatrix();
   const counts = (["L", "U", "courtyard"] as const).map((key) => city!.buildings.filter((b) => b.shape === key).length);
-  const summary = counts.some(Boolean) ? " | L " + counts[0] + " Â· U " + counts[1] + " Â· Courtyard " + counts[2] : "";
+  const summary = counts.some(Boolean) ? " | L " + counts[0] + " · U " + counts[1] + " · Courtyard " + counts[2] : "";
   stats.textContent = `${city.layout.roads.length} streets, ${city.layout.junctions.length} junctions, ${city.blocks.length} blocks, ${city.buildings.length} buildings, ${city.trees.length} trees${summary} | generate ${(t1 - t0).toFixed(0)} ms, meshes ${(t2 - t1).toFixed(0)} ms`;
 }
 

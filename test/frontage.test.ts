@@ -6,7 +6,8 @@ import { flatTerrain } from "../src/core/data";
 
 const keys = ["fitWidths", "fitDepths", "cornerFirst", "attachedRows", "alignFronts", "pedestrianAlleys"] as const;
 const densityKeys = ["fillInteriors", "fillUnusedLots", "expandFootprints"] as const;
-const all = Object.fromEntries([...keys, ...densityKeys].map((key) => [key, true]));
+const frontageOnly = Object.fromEntries(keys.map((key) => [key, true]));
+const all = { ...frontageOnly, ...Object.fromEntries(densityKeys.map((key) => [key, true])) };
 const city = { seed: 5, block: 75, core: 0.95, downtown: 0.46, parks: 0.28, parking: 0.05, irregular: 0.65, density: 1, crossStreet: false };
 
 test("each frontage control works alone and preserves zoning and other districts", () => {
@@ -35,10 +36,10 @@ test("all 64 combinations respect parcels, reservations and the optional passage
 });
 
 test("all 8 density combinations respect reservations and pedestrian alleys", () => {
-  checkParcels(densityKeys, Object.fromEntries(keys.map((k) => [k, true])));
+  checkParcels(densityKeys, frontageOnly);
 });
 
-function checkParcels(flags: readonly string[], base: Record<string, boolean>) {
+function checkParcels(flags: readonly string[], base: Record<string, boolean>): void {
   const terrain = flatTerrain({ width: 100, depth: 80, spacing: 1, layers: [] });
   const block: BlockShape = {
     key: "test", nodes: [], sides: [], area: 4800, centre: [40, 30], height: 0,
@@ -68,7 +69,7 @@ function checkParcels(flags: readonly string[], base: Record<string, boolean>) {
 }
 
 test("density passes add buildings or grow existing footprints without losing street rows", () => {
-  const settings = { ...city, ...Object.fromEntries(keys.map((k) => [k, true])) };
+  const settings = { ...city, ...frontageOnly };
   const base = generateCity(settings).buildings;
   for (const key of ["fillInteriors", "fillUnusedLots"] as const)
     expect(generateCity({ ...settings, [key]: true }).buildings.length).toBeGreaterThan(base.length);

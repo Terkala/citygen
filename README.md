@@ -3,10 +3,10 @@
 <p align="center"><b>Procedural towns and cities for three.js: street networks, blocks, lots, sidewalks, lane markings and buildings, from a single seed.</b></p>
 
 <p align="center">
-  <a href="https://hxtnv.github.io/citygen/"><b>Live demo</b></a> Â·
-  <a href="#install">Install</a> Â·
-  <a href="#usage">Usage</a> Â·
-  <a href="#settings">Settings</a> Â·
+  <a href="https://hxtnv.github.io/citygen/"><b>Live demo</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#settings">Settings</a> ·
   <a href="#bring-your-own-models">Bring your own models</a>
 </p>
 
@@ -141,19 +141,19 @@ For more buildings try the first two switches. To increase ground coverage witho
 
 The demo's **Building shapes** controls work independently and default to off. Street-facing shops and downtown buildings using the built-in kit can use the following footprints.
 
-| Setting | Minimum width Ã— depth | Outdoor space |
+| Setting | Minimum width × depth | Outdoor space |
 | --- | --- | --- |
-| `lShaped` | 12 Ã— 12 m | Side recess on either side |
-| `uShaped` | 16 Ã— 12 m | Forecourt facing the street |
-| `courtyardBuildings` | 18 Ã— 16 m | Court with a 3 m street entrance |
+| `lShaped` | 12 × 12 m | Side recess on either side |
+| `uShaped` | 16 × 12 m | Forecourt facing the street |
+| `courtyardBuildings` | 18 × 16 m | Court with a 3 m street entrance |
 
-`shapeFrequency` (0â€“1, default 0.65) sets the probability per eligible lot. The generator picks uniformly among enabled shapes that fit. Custom kits keep their original geometry. These options reduce built area while preserving the street plan, building positions and heights.
+`shapeFrequency` (0–1, default 0.65) sets the probability per eligible lot. The generator picks uniformly among enabled shapes that fit. Custom kits keep their original geometry. These options reduce built area while preserving the street plan, building positions and heights.
 
 For shaped buildings, `width` and `depth` describe the bounding rectangle. Use `wings` for rendering and collision so the outdoor space remains accessible. Each wing's centre is relative to the building centre in metres, with +Z facing the street. Apply the building yaw and translation to each wing. Buildings without wings retain their original footprint.
 
 ### Street frontage
 
-Each option defaults to `false` and works independently on enclosed downtown and shop blocks. Compare layouts with a fixed seed under **Buildings â†’ Street frontage** in the demo.
+Each option defaults to `false` and works independently on enclosed downtown and shop blocks. Compare layouts with a fixed seed under **Buildings → Street frontage** in the demo.
 
 | Option | Effect |
 |---|---|
@@ -161,7 +161,7 @@ Each option defaults to `false` and works independently on enclosed downtown and
 | `fitDepths` | Allow shallower buildings. Try a 9 m depth where a deeper building is obstructed. |
 | `cornerFirst` | Try both ends of every eligible edge before filling the middle. Longer streets have priority when corner lots compete. |
 | `attachedRows` | Leave just 1 mm between neighbours along a row to avoid floating-point overlaps. |
-| `alignFronts` | Set faÃ§ades 0.45 m behind each straightened block edge. |
+| `alignFronts` | Set façades 0.45 m behind each straightened block edge. |
 | `pedestrianAlleys` | Keep a 3 m strip clear of buildings and trees from the midpoint of the longest edge when it spans at least 40 m. |
 
 ```ts
