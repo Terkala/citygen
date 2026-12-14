@@ -11,13 +11,17 @@ import {
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
+  ShapeUtils,
+  Vector2,
   Quaternion,
   Vector3,
 } from "three";
 import type { CityBuilding, CityData } from "../core/city";
 import type { District } from "../core/blocks";
 import { mulberry32 } from "../core/noise";
-import { RoadGeometry, type RoadSlot } from "./roads-geometry";
+import { heightAt } from "../core/data";
+import { KERB } from "../core/network";
+import { clipConvex, RoadGeometry, type RoadSlot } from "./roads-geometry";
 
 /** Colours for everything drawn. Any left out keeps its default. */
 export interface CityPalette {
@@ -62,6 +66,8 @@ export interface CityMeshOptions {
   shadows?: boolean;
   /** Draw the ground plane (default true). */
   ground?: boolean;
+  /** Show reserved pedestrian alleys as contrasting paving (default true). */
+  alleyPaving?: boolean;
 }
 
 /** Everything of a city as one group: ground, roads, buildings, trees. */
@@ -72,9 +78,41 @@ export function buildCityMeshes(city: CityData, options: CityMeshOptions = {}): 
   group.name = "city";
   if (options.ground ?? true) group.add(buildGround(city, palette, shadows));
   group.add(buildRoadMeshes(city, palette, shadows));
+  if (options.alleyPaving ?? true) {
+    const paving = buildAlleyPaving(city, shadows);
+    if (paving) group.add(paving);
+  }
   group.add(buildBuildingMeshes(city.buildings, palette, shadows));
   if (city.trees.length) group.add(buildTreeMeshes(city.trees, palette, shadows));
   return group;
+}
+
+/** Clip each block triangle separately so concave edges never bridge across streets. */
+function buildAlleyPaving(city: CityData, shadows: boolean): Mesh | undefined {
+  const positions: number[] = [];
+  const shapes = new Map(city.blocks.map(({ shape }) => [shape.key, shape.outline]));
+  for (const { key, alley } of city.terrain.blocks ?? []) {
+    const outline = shapes.get(key);
+    if (!alley || !outline) continue;
+    const triangles = ShapeUtils.triangulateShape(outline.map(([x, z]) => new Vector2(x, z)), []);
+    for (const tri of triangles) {
+      const poly = clipConvex(tri.map((i) => [...outline[i]!, 0, 0, 0]), alley);
+      for (let i = 1; i + 1 < poly.length; i++) {
+        for (const [x, z] of [poly[0]!, poly[i + 1]!, poly[i]!])
+          positions.push(x, heightAt(city.terrain, x, z) + KERB + 0.01, z);
+      }
+    }
+  }
+  if (!positions.length) return;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  geometry.computeVertexNormals();
+  const paving = new Mesh(geometry, new MeshStandardMaterial({
+    color: "#98765a", roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+  }));
+  paving.name = "alley-paving";
+  paving.receiveShadow = shadows;
+  return paving;
 }
 
 /** A flat ground plane under the whole area. */

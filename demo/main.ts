@@ -44,6 +44,7 @@ scene.add(sun, sun.target);
 
 // --- Settings ------------------------------------------------------------------------------
 interface DemoSettings extends CitySettings {
+  alleyPaving: boolean;
   curvy: number;
   culdesacs: number;
   density: number;
@@ -54,6 +55,7 @@ interface DemoSettings extends CitySettings {
 const knobsOf = (c: TownCharacter) => TOWN_CHARACTER_KNOBS[c];
 const settings: DemoSettings = {
   ...DEFAULT_CITY,
+  alleyPaving: true,
   ...knobsOf(DEFAULT_CITY.character),
   crossStreet: true,
 };
@@ -87,7 +89,7 @@ function regenerate(): void {
     scene.remove(group);
     dispose(group);
   }
-  group = buildCityMeshes(city);
+  group = buildCityMeshes(city, { alleyPaving: settings.alleyPaving });
   scene.add(group);
   const t2 = performance.now();
   // Shadows cover the town.
@@ -137,7 +139,7 @@ function view(name: string): void {
 
 // --- Panel ---------------------------------------------------------------------------------
 if (!shot) {
-  const gui = new GUI({ title: "citygen" });
+  const gui = new GUI({ title: "citygen", width: 330 });
   const again = (): void => regenerate();
   gui.add(settings, "seed", 1, 9999, 1).onFinishChange(again);
   gui
@@ -176,6 +178,15 @@ if (!shot) {
   build.add(settings, "parking", 0, 1, 0.01).name("parking lots").onFinishChange(again);
   build.add(settings, "minHeight", 3, 20, 0.5).name("min height").onFinishChange(again);
   build.add(settings, "maxHeight", 10, 200, 1).name("max height").onFinishChange(again);
+  const frontage = build.addFolder("Street frontage");
+  frontage.domElement.style.setProperty("--name-width", "82%");
+  frontage.add(settings, "fitWidths").name("Fill available street frontage").onChange(again);
+  frontage.add(settings, "fitDepths").name("Allow denser building placement").onChange(again);
+  frontage.add(settings, "cornerFirst").name("Prioritize street corners").onChange(again);
+  frontage.add(settings, "attachedRows").name("Arrange buildings in rows").onChange(again);
+  frontage.add(settings, "alignFronts").name("Align buildings to sidewalk").onChange(again);
+  frontage.add(settings, "pedestrianAlleys").name("Pedestrian alleys").onChange(again);
+  frontage.add(settings, "alleyPaving").name("Show alley paving").onChange(again);
   build.add(settings, "trees").onChange(again);
   streets.add(settings, "crossings").name("zebra crossings").onChange(again);
   const cam = gui.addFolder("Camera");

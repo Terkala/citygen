@@ -28,6 +28,8 @@ export interface TerrainStamp {
   lot?: string;
   /** `KitBuilding.id`. */
   block: string;
+  /** Fitted dimensions for a variable-width box, otherwise use the kit size. */
+  size?: [number, number];
   /** Its footprint's centre, on the ground. */
   at: Vec3Tuple;
   /** Quarter turns about Y (unused when `yaw` is set). */
