@@ -102,7 +102,9 @@ function regenerate(): void {
   cam.near = 10;
   cam.far = 1400;
   cam.updateProjectionMatrix();
-  stats.textContent = `${city.layout.roads.length} streets, ${city.layout.junctions.length} junctions, ${city.blocks.length} blocks, ${city.buildings.length} buildings, ${city.trees.length} trees | generate ${(t1 - t0).toFixed(0)} ms, meshes ${(t2 - t1).toFixed(0)} ms`;
+  const counts = (["L", "U", "courtyard"] as const).map((key) => city!.buildings.filter((b) => b.shape === key).length);
+  const summary = counts.some(Boolean) ? " | L " + counts[0] + " · U " + counts[1] + " · Courtyard " + counts[2] : "";
+  stats.textContent = `${city.layout.roads.length} streets, ${city.layout.junctions.length} junctions, ${city.blocks.length} blocks, ${city.buildings.length} buildings, ${city.trees.length} trees${summary} | generate ${(t1 - t0).toFixed(0)} ms, meshes ${(t2 - t1).toFixed(0)} ms`;
 }
 
 // --- Camera presets ------------------------------------------------------------------------
@@ -159,6 +161,11 @@ if (!shot) {
     gui.controllersRecursive().forEach((ctl) => ctl.updateDisplay());
     regenerate();
   });
+  const shapes = gui.addFolder("Building shapes");
+  shapes.add(settings, "lShaped").name("L-shaped").onChange(again);
+  shapes.add(settings, "uShaped").name("U-shaped").onChange(again);
+  shapes.add(settings, "courtyardBuildings").name("Courtyard").onChange(again);
+  shapes.add(settings, "shapeFrequency", 0, 1, 0.05).name("Shape frequency").onFinishChange(again);
   const layout = gui.addFolder("Layout");
   layout.add(settings, "width", 150, 900, 10).onFinishChange(again);
   layout.add(settings, "depth", 150, 900, 10).onFinishChange(again);
