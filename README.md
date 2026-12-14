@@ -125,6 +125,18 @@ three.js is the built-in renderer: `citygen` adds `buildCityMeshes` and the othe
 
 The per-character knob defaults are exported as `TOWN_CHARACTER_KNOBS`.
 
+### Building density
+
+These three independent switches default to off and apply to enclosed shops and downtown blocks with the built-in kit. They preserve reserved lots and pedestrian alleys. The generator checks the entire building envelope, including any courtyard, before placing neighbours.
+
+| Control | Setting | Effect |
+| --- | --- | --- |
+| Fill block interiors | `fillInteriors` | Search behind the street rows for 12 m or 8 m square buildings, including in shop blocks. |
+| Fill unused lots | `fillUnusedLots` | Retry street gaps with 6 × 8 m buildings. |
+| Expand building footprints | `expandFootprints` | Grow buildings by up to 6 m at the rear and 3 m on either side in 1 m steps after infill. |
+
+For more buildings try the first two switches. To increase ground coverage without adding buildings use expansion. Interior infill can enclose open spaces and does not guarantee a walking route to each building.
+
 ### Building shapes
 
 The demo's **Building shapes** controls work independently and default to off. Street-facing shops and downtown buildings using the built-in kit can use the following footprints.
@@ -146,7 +158,7 @@ Each option defaults to `false` and works independently on enclosed downtown and
 | Option | Effect |
 |---|---|
 | `fitWidths` | Fit the remaining frontage or retry with a 6 m parcel. |
-| `fitDepths` | Try a 9 m depth where a deeper building is obstructed. |
+| `fitDepths` | Allow shallower buildings. Try a 9 m depth where a deeper building is obstructed. |
 | `cornerFirst` | Try both ends of every eligible edge before filling the middle. Longer streets have priority when corner lots compete. |
 | `attachedRows` | Leave just 1 mm between neighbours along a row to avoid floating-point overlaps. |
 | `alignFronts` | Set façades 0.45 m behind each straightened block edge. |

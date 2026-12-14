@@ -166,6 +166,11 @@ if (!shot) {
   shapes.add(settings, "uShaped").name("U-shaped").onChange(again);
   shapes.add(settings, "courtyardBuildings").name("Courtyard").onChange(again);
   shapes.add(settings, "shapeFrequency", 0, 1, 0.05).name("Shape frequency").onFinishChange(again);
+  const density = gui.addFolder("Building density");
+  density.domElement.style.setProperty("--name-width", "82%");
+  density.add(settings, "fillInteriors").name("Fill block interiors").onChange(again);
+  density.add(settings, "fillUnusedLots").name("Fill unused lots").onChange(again);
+  density.add(settings, "expandFootprints").name("Expand building footprints").onChange(again);
   const layout = gui.addFolder("Layout");
   layout.add(settings, "width", 150, 900, 10).onFinishChange(again);
   layout.add(settings, "depth", 150, 900, 10).onFinishChange(again);
@@ -188,7 +193,7 @@ if (!shot) {
   const frontage = build.addFolder("Street frontage");
   frontage.domElement.style.setProperty("--name-width", "82%");
   frontage.add(settings, "fitWidths").name("Fill available street frontage").onChange(again);
-  frontage.add(settings, "fitDepths").name("Allow denser building placement").onChange(again);
+  frontage.add(settings, "fitDepths").name("Allow shallower buildings").onChange(again);
   frontage.add(settings, "cornerFirst").name("Prioritize street corners").onChange(again);
   frontage.add(settings, "attachedRows").name("Arrange buildings in rows").onChange(again);
   frontage.add(settings, "alignFronts").name("Align buildings to sidewalk").onChange(again);

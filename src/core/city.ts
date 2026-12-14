@@ -71,6 +71,9 @@ export const DEFAULT_CITY: CitySettings = {
   trees: true,
   fitWidths: false,
   fitDepths: false,
+  fillInteriors: false,
+  fillUnusedLots: false,
+  expandFootprints: false,
   cornerFirst: false,
   attachedRows: false,
   alignFronts: false,
@@ -172,6 +175,9 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
   // Blocks and their districts.
   const kit = settings.kit ?? boxKit({ minHeight: settings.minHeight, maxHeight: settings.maxHeight });
   const frontageOptions: FrontageOptions = {
+    fillInteriors: !settings.kit && settings.fillInteriors,
+    fillUnusedLots: !settings.kit && settings.fillUnusedLots,
+    expandFootprints: !settings.kit && settings.expandFootprints,
     fitWidths: !settings.kit && settings.fitWidths,
     fitDepths: !settings.kit && settings.fitDepths,
     cornerFirst: settings.cornerFirst,
