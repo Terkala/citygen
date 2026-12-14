@@ -170,7 +170,6 @@ if (!shot) {
   density.domElement.style.setProperty("--name-width", "82%");
   density.add(settings, "fillInteriors").name("Fill block interiors").onChange(again);
   density.add(settings, "fillUnusedLots").name("Fill unused lots").onChange(again);
-  density.add(settings, "reduceSetbacks").name("Reduce building setbacks").onChange(again);
   density.add(settings, "expandFootprints").name("Expand building footprints").onChange(again);
   const layout = gui.addFolder("Layout");
   layout.add(settings, "width", 150, 900, 10).onFinishChange(again);

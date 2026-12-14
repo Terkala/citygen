@@ -127,13 +127,12 @@ The per-character knob defaults are exported as `TOWN_CHARACTER_KNOBS`.
 
 ### Building density
 
-These four independent switches default to off and apply to enclosed shops and downtown blocks with the built-in kit. They preserve reserved lots and pedestrian alleys. The generator checks the entire building envelope, including any courtyard, before placing neighbours.
+These three independent switches default to off and apply to enclosed shops and downtown blocks with the built-in kit. They preserve reserved lots and pedestrian alleys. The generator checks the entire building envelope, including any courtyard, before placing neighbours.
 
 | Control | Setting | Effect |
 | --- | --- | --- |
 | Fill block interiors | `fillInteriors` | Search behind the street rows for 12 m or 8 m square buildings, including in shop blocks. |
 | Fill unused lots | `fillUnusedLots` | Retry street gaps with 6 × 8 m buildings. |
-| Reduce building setbacks | `reduceSetbacks` | Try a 0.401 m street setback when the normal distance is greater, keeping the normal placement as fallback. With aligned fronts the difference is only 4.9 cm. |
 | Expand building footprints | `expandFootprints` | Grow buildings by up to 6 m at the rear and 3 m on either side in 1 m steps after infill. |
 
 For more buildings try the first two switches. To increase ground coverage without adding buildings use expansion. Interior infill can enclose open spaces and does not guarantee a walking route to each building.

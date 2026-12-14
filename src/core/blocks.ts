@@ -399,7 +399,6 @@ export interface FrontageOptions {
   fitDepths?: boolean;
   fillInteriors?: boolean;
   fillUnusedLots?: boolean;
-  reduceSetbacks?: boolean;
   expandFootprints?: boolean;
   /** Start at both ends of the longest streets first. */
   cornerFirst?: boolean;
@@ -517,8 +516,7 @@ export function fillBlock(
           const building = pick(mode?.fitWidths ? Infinity : remaining);
           if (!building || (mode?.fitWidths && remaining < 6)) break;
           const [w, d] = building.size;
-          const normal = mode?.alignFronts ? 0.45 : range(layout.setback);
-          const setbacks = mode?.reduceSetbacks && normal > 0.401 ? [0.401, normal] : [normal];
+          const setback = mode?.alignFronts ? 0.45 : range(layout.setback);
           const gap = mode?.attachedRows ? 0 : range(layout.gap);
           const reverse = mode?.cornerFirst && tries % 2 === 1;
           // Absorb short remainders, then retry narrower parcels beside obstructions.
@@ -528,7 +526,7 @@ export function fillBlock(
           let advance = 2;
           parcel: for (const pw of widths) {
             const along = reverse ? hi - pw / 2 : lo + pw / 2;
-            for (const pd of depths) for (const setback of setbacks) {
+            for (const pd of depths) {
               const cx = x + tx * along - fx * (setback + pd / 2);
               const cz = z + tz * along - fz * (setback + pd / 2);
               if (!fits(footprint(cx, cz, fx, fz, pw, pd), gap)) continue;
@@ -564,7 +562,7 @@ export function fillBlock(
     // Backfill after normal placement, without consuming any of the row RNG.
     const compact = pool.reduce((a, b) => a.size[0] * a.size[1] <= b.size[0] * b.size[1] ? a : b);
     if (mode?.fillUnusedLots) {
-      const setback = mode.reduceSetbacks ? 0.401 : 0.45;
+      const setback = 0.45;
       const gap = mode.attachedRows ? 0 : layout.gap[0];
       for (const { x, z, dx, dz, length } of edges) {
         if (length < 6) continue;

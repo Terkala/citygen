@@ -73,7 +73,6 @@ export const DEFAULT_CITY: CitySettings = {
   fitDepths: false,
   fillInteriors: false,
   fillUnusedLots: false,
-  reduceSetbacks: false,
   expandFootprints: false,
   cornerFirst: false,
   attachedRows: false,
@@ -178,7 +177,6 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
   const frontageOptions: FrontageOptions = {
     fillInteriors: !settings.kit && settings.fillInteriors,
     fillUnusedLots: !settings.kit && settings.fillUnusedLots,
-    reduceSetbacks: !settings.kit && settings.reduceSetbacks,
     expandFootprints: !settings.kit && settings.expandFootprints,
     fitWidths: !settings.kit && settings.fitWidths,
     fitDepths: !settings.kit && settings.fitDepths,

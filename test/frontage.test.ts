@@ -5,7 +5,7 @@ import { fillBlock, footprint, overlaps, type BlockShape } from "../src/core/blo
 import { flatTerrain } from "../src/core/data";
 
 const keys = ["fitWidths", "fitDepths", "cornerFirst", "attachedRows", "alignFronts", "pedestrianAlleys"] as const;
-const densityKeys = ["fillInteriors", "fillUnusedLots", "reduceSetbacks", "expandFootprints"] as const;
+const densityKeys = ["fillInteriors", "fillUnusedLots", "expandFootprints"] as const;
 const all = Object.fromEntries([...keys, ...densityKeys].map((key) => [key, true]));
 const city = { seed: 5, block: 75, core: 0.95, downtown: 0.46, parks: 0.28, parking: 0.05, irregular: 0.65, density: 1, crossStreet: false };
 
@@ -34,7 +34,7 @@ test("all 64 combinations respect parcels, reservations and the optional passage
   checkParcels(keys, {});
 });
 
-test("all 16 density combinations respect reservations and pedestrian alleys", () => {
+test("all 8 density combinations respect reservations and pedestrian alleys", () => {
   checkParcels(densityKeys, Object.fromEntries(keys.map((k) => [k, true])));
 });
 
