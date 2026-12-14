@@ -176,6 +176,13 @@ if (!shot) {
   build.add(settings, "parking", 0, 1, 0.01).name("parking lots").onFinishChange(again);
   build.add(settings, "minHeight", 3, 20, 0.5).name("min height").onFinishChange(again);
   build.add(settings, "maxHeight", 10, 200, 1).name("max height").onFinishChange(again);
+  const frontage = build.addFolder("Street frontage");
+  frontage.add(settings, "fitWidths").name("fit widths").onChange(again);
+  frontage.add(settings, "fitDepths").name("fit depths").onChange(again);
+  frontage.add(settings, "cornerFirst").name("corners first").onChange(again);
+  frontage.add(settings, "attachedRows").name("attached rows").onChange(again);
+  frontage.add(settings, "alignFronts").name("align fronts").onChange(again);
+  frontage.add(settings, "pedestrianAlleys").name("pedestrian alleys").onChange(again);
   build.add(settings, "trees").onChange(again);
   streets.add(settings, "crossings").name("zebra crossings").onChange(again);
   const cam = gui.addFolder("Camera");

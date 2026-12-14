@@ -1,5 +1,5 @@
 import { flatTerrain, type TerrainData, type TerrainScatter } from "./data";
-import { districtsOf, fillBlock, findBlocks, insidePolygon, lotEntranceFor, type BlockShape, type District } from "./blocks";
+import { districtsOf, fillBlock, findBlocks, insidePolygon, lotEntranceFor, type BlockShape, type District, type FrontageOptions } from "./blocks";
 import { layFrontage } from "./frontage";
 import { boxKit, type KitBuilding, type TerrainStamp, type TownKit } from "./kit";
 import { layoutNetwork, linkRoads, type NetworkLayout } from "./network";
@@ -7,7 +7,7 @@ import { mulberry32 } from "./noise";
 import { layTownStreets, planTownStreets, TOWN_CHARACTER_KNOBS, type TownCharacter, type TownStreetPlan } from "./town-plan";
 
 /** Everything that shapes a city. Every field but `seed` has a default. */
-export interface CitySettings {
+export interface CitySettings extends FrontageOptions {
   /** Seeds the street plan and everything built on it. */
   seed: number;
   /** How the town grows (see `TownCharacter`): its street pattern and default knobs. */
@@ -68,6 +68,12 @@ export const DEFAULT_CITY: CitySettings = {
   maxHeight: 70,
   crossings: true,
   trees: true,
+  fitWidths: false,
+  fitDepths: false,
+  cornerFirst: false,
+  attachedRows: false,
+  alignFronts: false,
+  pedestrianAlleys: false,
 };
 
 /** One placed building. Its footprint is centred on (x, z); its front (+Z when `yaw` is 0) faces the street. */
@@ -157,6 +163,15 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
 
   // Blocks and their districts.
   const kit = settings.kit ?? boxKit({ minHeight: settings.minHeight, maxHeight: settings.maxHeight });
+  const frontageOptions: FrontageOptions = {
+    fitWidths: !settings.kit && settings.fitWidths,
+    fitDepths: !settings.kit && settings.fitDepths,
+    cornerFirst: settings.cornerFirst,
+    attachedRows: settings.attachedRows,
+    alignFronts: settings.alignFronts,
+    pedestrianAlleys: settings.pedestrianAlleys,
+  };
+  const customize = Object.values(frontageOptions).some(Boolean);
   const byId = new Map(kit.buildings.map((b) => [b.id, b]));
   const rng = mulberry32(settings.seed * 101 + 7);
   const blocks: CityBlock[] = [];
@@ -165,7 +180,7 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
   const ca = Math.cos(angle);
   const sa = Math.sin(angle);
   const radius = (x: number, z: number): number => Math.hypot((x * ca + z * sa) / (width / 2), (-x * sa + z * ca) / (depth / 2));
-  const add = (stamps: readonly TerrainStamp[], district: (stamp: TerrainStamp) => District, block: string): void => {
+  const add = (stamps: readonly TerrainStamp[], district: (stamp: TerrainStamp) => District, block: string, roll = rng): void => {
     for (const stamp of stamps) {
       const b = byId.get(stamp.block);
       if (!b) continue;
@@ -179,9 +194,9 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
         y: stamp.at[1],
         z: stamp.at[2],
         yaw: stamp.yaw ?? (stamp.turn * Math.PI) / 2,
-        width: b.size[0],
-        depth: b.size[1],
-        height: buildingHeight(settings, b, d, radius(stamp.at[0], stamp.at[2]), rng()),
+        width: (stamp.size ?? b.size)[0],
+        depth: (stamp.size ?? b.size)[1],
+        height: buildingHeight(settings, b, d, radius(stamp.at[0], stamp.at[2]), roll()),
       });
     }
   };
@@ -206,8 +221,18 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
       ...(district === "park" ? { ground: "park" as const } : {}),
       ...(parking ? { ground: "lot" as const, entrance: lotEntranceFor(shape) } : {}),
     });
-    const fill = fillBlock(terrain, kit, shape, district, seed++, { trees: settings.trees ? ["tree"] : [], layout });
-    add(fill.stamps, () => district, shape.key);
+    const blockSeed = seed++;
+    const options = { trees: settings.trees ? ["tree"] : [], layout };
+    let fill = fillBlock(terrain, kit, shape, district, blockSeed, options);
+    let roll = rng;
+    if (customize && (district === "shops" || district === "downtown")) {
+      // The original height draws also determine subsequent districts and parking.
+      // Keep their sequence intact and draw the replacement heights locally.
+      for (const _ of fill.stamps) rng();
+      roll = mulberry32(blockSeed);
+      fill = fillBlock(terrain, kit, shape, district, blockSeed, { ...options, frontage: frontageOptions });
+    }
+    add(fill.stamps, () => district, shape.key, roll);
     plant(fill.trees);
   }
 
