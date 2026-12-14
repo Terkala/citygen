@@ -446,7 +446,7 @@ export function fillBlock(
     const gapped = grow(quad, gap);
     return !placed.some((p) => overlaps(p.gapped, quad) || overlaps(gapped, p.quad));
   };
-  const put = (building: KitBuilding, x: number, z: number, fx: number, fz: number, gap: number): void => {
+  const put = (building: KitBuilding, x: number, z: number, fx: number, fz: number, gap: number, streetFacing = false): void => {
     const quad = footprint(x, z, fx, fz, building.size[0], building.size[1]);
     placed.push({ quad, gapped: grow(quad, gap) });
     // Its origin is its footprint's centre; +Z faces the street.
@@ -454,6 +454,7 @@ export function fillBlock(
     const ground = Math.min(...quad.map(([qx, qz]) => heightAt(terrain, qx, qz)), heightAt(terrain, x, z));
     stamps.push({
       block: building.id,
+      ...(streetFacing ? { streetFacing } : {}),
       ...(options.frontage?.fitWidths || options.frontage?.fitDepths ? { size: building.size } : {}),
       lot: block.key,
       at: [x, ground, z],
@@ -524,7 +525,7 @@ export function fillBlock(
               const cx = x + tx * along - fx * (setback + pd / 2);
               const cz = z + tz * along - fz * (setback + pd / 2);
               if (!fits(footprint(cx, cz, fx, fz, pw, pd), gap)) continue;
-              put(pw === w && pd === d ? building : { ...building, size: [pw, pd] }, cx, cz, fx, fz, gap);
+              put(pw === w && pd === d ? building : { ...building, size: [pw, pd] }, cx, cz, fx, fz, gap, true);
               // A millimetre prevents roundoff at shared edges on rotated streets.
               advance = pw + (mode?.attachedRows ? 0.001 : gap);
               break parcel;

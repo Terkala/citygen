@@ -125,6 +125,20 @@ three.js is the built-in renderer: `citygen` adds `buildCityMeshes` and the othe
 
 The per-character knob defaults are exported as `TOWN_CHARACTER_KNOBS`.
 
+### Building shapes
+
+The demo's **Building shapes** controls work independently and default to off. Street-facing shops and downtown buildings using the built-in kit can use the following footprints.
+
+| Setting | Minimum width × depth | Outdoor space |
+| --- | --- | --- |
+| `lShaped` | 12 × 12 m | Side recess on either side |
+| `uShaped` | 16 × 12 m | Forecourt facing the street |
+| `courtyardBuildings` | 18 × 16 m | Court with a 3 m street entrance |
+
+`shapeFrequency` (0–1, default 0.65) sets the probability per eligible lot. The generator picks uniformly among enabled shapes that fit. Custom kits keep their original geometry. These options reduce built area while preserving the street plan, building positions and heights.
+
+For shaped buildings, `width` and `depth` describe the bounding rectangle. Use `wings` for rendering and collision so the outdoor space remains accessible. Each wing's centre is relative to the building centre in metres, with +Z facing the street. Apply the building yaw and translation to each wing. Buildings without wings retain their original footprint.
+
 ### Street frontage
 
 Each option defaults to `false` and works independently on enclosed downtown and shop blocks. Compare layouts with a fixed seed under **Buildings → Street frontage** in the demo.

@@ -1,3 +1,4 @@
+import { shapeBuilding, type BuildingShape, type BuildingWing, type ShapeOptions } from "./building-shapes";
 import { flatTerrain, type TerrainData, type TerrainScatter } from "./data";
 import { districtsOf, fillBlock, findBlocks, insidePolygon, lotEntranceFor, type BlockShape, type District, type FrontageOptions } from "./blocks";
 import { layFrontage } from "./frontage";
@@ -7,7 +8,7 @@ import { mulberry32 } from "./noise";
 import { layTownStreets, planTownStreets, TOWN_CHARACTER_KNOBS, type TownCharacter, type TownStreetPlan } from "./town-plan";
 
 /** Everything that shapes a city. Every field but `seed` has a default. */
-export interface CitySettings extends FrontageOptions {
+export interface CitySettings extends FrontageOptions, ShapeOptions {
   /** Seeds the street plan and everything built on it. */
   seed: number;
   /** How the town grows (see `TownCharacter`): its street pattern and default knobs. */
@@ -74,10 +75,17 @@ export const DEFAULT_CITY: CitySettings = {
   attachedRows: false,
   alignFronts: false,
   pedestrianAlleys: false,
+  lShaped: false,
+  uShaped: false,
+  courtyardBuildings: false,
+  shapeFrequency: 0.65,
 };
 
 /** One placed building. Its footprint is centred on (x, z); its front (+Z when `yaw` is 0) faces the street. */
 export interface CityBuilding {
+  /** If present, width and depth bound the wings rather than a solid box. */
+  shape?: BuildingShape;
+  wings?: BuildingWing[];
   /** The kit building it is (`KitBuilding.id`). */
   id: string;
   kind: KitBuilding["kind"];
@@ -185,7 +193,13 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
       const b = byId.get(stamp.block);
       if (!b) continue;
       const d = district(stamp);
+      const [width, depth] = stamp.size ?? b.size;
+      const shaped = !settings.kit && stamp.streetFacing && (d === "shops" || d === "downtown") &&
+        (settings.lShaped || settings.uShaped || settings.courtyardBuildings)
+        ? shapeBuilding(width, depth, settings, mulberry32(settings.seed ^ Math.round(stamp.at[0] * 131 + stamp.at[2] * 71)))
+        : undefined;
       buildings.push({
+        ...shaped,
         id: b.id,
         kind: b.kind,
         district: d,
@@ -194,8 +208,8 @@ export function generateCity(options: Partial<CitySettings> = {}): CityData {
         y: stamp.at[1],
         z: stamp.at[2],
         yaw: stamp.yaw ?? (stamp.turn * Math.PI) / 2,
-        width: (stamp.size ?? b.size)[0],
-        depth: (stamp.size ?? b.size)[1],
+        width,
+        depth,
         height: buildingHeight(settings, b, d, radius(stamp.at[0], stamp.at[2]), roll()),
       });
     }

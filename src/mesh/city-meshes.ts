@@ -180,8 +180,9 @@ export function buildBuildingMeshes(buildings: readonly CityBuilding[], palette:
   if (buildings.length === 0) return group;
   const box = new BoxGeometry(1, 1, 1);
   box.translate(0, 0.5, 0);
-  const walls = new InstancedMesh(box, facadeMaterial(), buildings.length);
-  const roofs = new InstancedMesh(box, new MeshStandardMaterial({ color: palette.roof, roughness: 0.9 }), buildings.length);
+  const count = buildings.reduce((sum, b) => sum + (b.wings?.length ?? 1), 0);
+  const walls = new InstancedMesh(box, facadeMaterial(), count);
+  const roofs = new InstancedMesh(box, new MeshStandardMaterial({ color: palette.roof, roughness: 0.9 }), count);
   const houses = buildings.filter((b) => b.kind === "house").length;
   const capGeometry = new ConeGeometry(Math.SQRT1_2, 1, 4, 1);
   capGeometry.rotateY(Math.PI / 4);
@@ -192,21 +193,28 @@ export function buildBuildingMeshes(buildings: readonly CityBuilding[], palette:
   const up = new Vector3(0, 1, 0);
   const color = new Color();
   let n = 0;
+  let wall = 0;
   let c = 0;
   buildings.forEach((b, i) => {
     const roll = mulberry32(Math.round(b.x * 131 + b.z * 71) ^ i)();
     const colours = palette.districts[b.district] ?? ["#cccccc"];
     color.set(colours[Math.floor(roll * colours.length) % colours.length]!);
     q.setFromAxisAngle(up, b.yaw);
-    m.compose(new Vector3(b.x, b.y, b.z), q, new Vector3(b.width, b.height, b.depth));
-    walls.setMatrixAt(i, m);
-    walls.setColorAt(i, color);
+    for (const wing of b.wings ?? [{ x: 0, z: 0, width: b.width, depth: b.depth }]) {
+      const position = new Vector3(wing.x, 0, wing.z).applyQuaternion(q).add(new Vector3(b.x, b.y, b.z));
+      m.compose(position, q, new Vector3(wing.width, b.height, wing.depth));
+      walls.setMatrixAt(wall, m);
+      walls.setColorAt(wall++, color);
+      if (b.kind !== "house") {
+        position.y += b.height;
+        const inset = b.wings ? 1 : 0.96;
+        m.compose(position, q, new Vector3(wing.width * inset, 0.6, wing.depth * inset));
+        roofs.setMatrixAt(n++, m);
+      }
+    }
     if (b.kind === "house") {
       m.compose(new Vector3(b.x, b.y + b.height, b.z), q, new Vector3(b.width * 1.08, Math.min(b.width, b.depth) * 0.4, b.depth * 1.08));
       caps.setMatrixAt(c++, m);
-    } else {
-      m.compose(new Vector3(b.x, b.y + b.height, b.z), q, new Vector3(b.width * 0.96, 0.6, b.depth * 0.96));
-      roofs.setMatrixAt(n++, m);
     }
   });
   roofs.count = n;

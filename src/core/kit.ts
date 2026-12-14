@@ -26,6 +26,8 @@ export interface TownKit {
 export interface TerrainStamp {
   /** The city block it stands on (`BlockShape.key`). */
   lot?: string;
+  /** Placed directly along an enclosed block edge. */
+  streetFacing?: boolean;
   /** `KitBuilding.id`. */
   block: string;
   /** Fitted dimensions for a variable-width box, otherwise use the kit size. */
